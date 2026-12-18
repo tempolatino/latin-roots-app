@@ -86,6 +86,6 @@
         android:layout_weight="1"
         android:autoStart="true"
         android:flipInterval="4000"
-        android:inAnimation="@android:anim/slide_in_left"
-        android:outAnimation="@android:anim/slide_out_right" />
+                android:inAnimation="@android:animator/fade_in"
+        android:outAnimation="@android:animator/fade_out" />
 </LinearLayout>
