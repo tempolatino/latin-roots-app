@@ -33,13 +33,18 @@ object Calculos {
             val k = claves.next()
             if (!k.startsWith("T:")) continue
             val o = data.optJSONObject(k) ?: continue
+            val f = fecha(o.optString("f", ""))
+            val g = fecha(o.optString("g", "")) ?: f
             out.add(
                 Curso(
                     o.optString("id", k.removePrefix("T:")),
                     o.optInt("d", 0),
                     o.optString("n", ""),
                     o.optString("h", ""),
-                    o.optString("m", "")
+                    o.optString("m", ""),
+                    null,
+                    f,
+                    g
                 )
             )
         }
@@ -47,6 +52,35 @@ object Calculos {
     }
 
     fun todos(data: JSONObject?): List<Curso> = Cursos.BASE + talleres(data)
+
+    private fun fecha(s: String): LocalDate? =
+        try {
+            if (s.isEmpty()) null else LocalDate.parse(s)
+        } catch (e: Exception) {
+            null
+        }
+
+    private fun cubre(c: Curso, hoy: LocalDate): Boolean {
+        val f = c.f ?: return false
+        val g = c.g ?: f
+        return !hoy.isBefore(f) && !hoy.isAfter(g)
+    }
+
+    private fun rangoCorto(f: LocalDate, g: LocalDate): String =
+        if (f.year == g.year && f.month == g.month) {
+            "${f.dayOfMonth}–${g.dayOfMonth} ${MESES[f.monthValue - 1]}"
+        } else {
+            "${f.dayOfMonth} ${MESES[f.monthValue - 1]}–${g.dayOfMonth} ${MESES[g.monthValue - 1]}"
+        }
+
+    /** Cursos y talleres de hoy. Antes del 4 de enero, si hay talleres con fecha hoy, solo se muestran esos. */
+    private fun delDia(data: JSONObject?, hoy: LocalDate): List<Curso> {
+        val dia = hoy.dayOfWeek.value - 1
+        val lista = todos(data)
+        val conFecha = lista.filter { cubre(it, hoy) }
+        val regulares = lista.filter { it.f == null && it.d == dia }
+        return if (hoy.isBefore(INICIO) && conFecha.isNotEmpty()) conFecha else regulares + conFecha
+    }
 
     private fun vencido(f: LocalDate, ahora: LocalDateTime): Boolean =
         ahora.isAfter(f.atTime(23, 59, 59))
@@ -56,6 +90,7 @@ object Calculos {
         val p1 = listOf(LocalDate.of(2026, 12, 21), LocalDate.of(2026, 12, 22), LocalDate.of(2026, 12, 28))
         var n = 0
         for (c in todos(data)) {
+            if (c.f != null) continue // talleres con fecha: sin parches
             p1.forEachIndexed { j, f ->
                 if (!data.optBoolean("${c.id}-$j", false) && vencido(f, ahora)) n++
             }
@@ -68,19 +103,22 @@ object Calculos {
     }
 
     fun clasesDeHoy(ctx: Context, hoy: LocalDate = LocalDate.now()): List<ItemClase> {
-        val dia = hoy.dayOfWeek.value - 1
-        val lista = todos(data(ctx)).filter { it.d == dia }
+        val lista = delDia(data(ctx), hoy)
         if (lista.isEmpty()) return listOf(ItemClase("Hoy no hay clases", "", "", ""))
         return lista.mapIndexed { i, c ->
-            val maestro = if (c.suc != null) "${c.m} (${c.suc})" else c.m
+            val base = if (c.suc != null) "${c.m} (${c.suc})" else c.m
+            val f = c.f
+            val g = c.g
+            val maestro = if (f != null && g != null && g != f) "$base · ${rangoCorto(f, g)}" else base
             ItemClase(c.n, c.h, maestro, if (lista.size > 1) "${i + 1}/${lista.size}" else "")
         }
     }
 
-    fun tituloHoy(hoy: LocalDate = LocalDate.now()): String {
+    fun tituloHoy(data: JSONObject?, hoy: LocalDate = LocalDate.now()): String {
         val idx = hoy.dayOfWeek.value - 1
         val dia = DIAS[idx]
-        return if (hoy.isBefore(INICIO) && idx != 4) {
+        val hayTallerHoy = todos(data).any { cubre(it, hoy) }
+        return if (hoy.isBefore(INICIO) && idx != 4 && !hayTallerHoy) {
             val f = INICIO.plusDays(idx.toLong())
             "$dia · inician ${f.dayOfMonth} ${MESES[f.monthValue - 1]}"
         } else {

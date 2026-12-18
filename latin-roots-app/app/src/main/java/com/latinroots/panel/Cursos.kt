@@ -1,12 +1,16 @@
 package com.latinroots.panel
 
+import java.time.LocalDate
+
 data class Curso(
     val id: String,
     val d: Int,          // 0 = lunes ... 6 = domingo
     val n: String,       // nombre
     val h: String,       // horario
     val m: String,       // maestro
-    val suc: String? = null
+    val suc: String? = null,
+    val f: LocalDate? = null, // fecha inicial (solo talleres con fecha)
+    val g: LocalDate? = null  // fecha final
 )
 
 object Cursos {

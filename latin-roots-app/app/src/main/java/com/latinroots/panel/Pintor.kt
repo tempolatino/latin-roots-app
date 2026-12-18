@@ -29,10 +29,10 @@ object Pintor {
     private fun vistas(ctx: Context, id: Int): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.widget)
 
-        rv.setTextViewText(R.id.titulo, Calculos.tituloHoy())
+        val data = Calculos.data(ctx)
+        rv.setTextViewText(R.id.titulo, Calculos.tituloHoy(data))
         rv.setTextViewText(R.id.estado, Calculos.textoEstado(ctx))
 
-        val data = Calculos.data(ctx)
         if (data == null) {
             rv.setViewVisibility(R.id.badge, View.GONE)
         } else {
