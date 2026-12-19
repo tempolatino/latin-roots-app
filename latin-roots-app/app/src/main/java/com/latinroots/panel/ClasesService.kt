@@ -7,10 +7,10 @@ import android.widget.RemoteViewsService
 
 class ClasesService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        ClasesFactory(applicationContext)
+        ClasesFactory(applicationContext, intent.getBooleanExtra("chico", false))
 }
 
-class ClasesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFactory {
+class ClasesFactory(private val ctx: Context, private val chico: Boolean) : RemoteViewsService.RemoteViewsFactory {
     private var items: List<ItemClase> = emptyList()
 
     override fun onCreate() {
@@ -26,7 +26,7 @@ class ClasesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFa
     override fun getCount(): Int = items.size
 
     override fun getViewAt(position: Int): RemoteViews {
-        val rv = RemoteViews(ctx.packageName, R.layout.item_clase)
+        val rv = RemoteViews(ctx.packageName, if (chico) R.layout.item_clase_chico else R.layout.item_clase)
         val it = items.getOrNull(position) ?: return rv
         val color = Pintor.COLORES[position % Pintor.COLORES.size]
 

@@ -5,7 +5,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 
-class ClasesWidget : AppWidgetProvider() {
+open class ClasesWidget : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "com.latinroots.panel.REFRESH"
