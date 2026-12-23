@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
 
@@ -51,7 +52,29 @@ object Calculos {
         return out.sortedBy { it.id }
     }
 
-    fun todos(data: JSONObject?): List<Curso> = Cursos.BASE + talleres(data)
+    /** Aplica los cambios hechos con el lápiz del panel (claves "C:b1", etc.). */
+    private fun aplicar(c: Curso, data: JSONObject?): Curso {
+        val o = data?.optJSONObject("C:${c.id}") ?: return c
+        val ini = fecha(o.optString("f", ""))
+        val n = o.optString("n", "")
+        val h = o.optString("h", "")
+        val m = o.optString("m", "")
+        return c.copy(
+            d = if (ini != null) ini.dayOfWeek.value - 1 else c.d,
+            n = if (n.isNotEmpty()) n else c.n,
+            h = if (h.isNotEmpty()) h else c.h,
+            m = if (m.isNotEmpty()) m else c.m,
+            ini = ini
+        )
+    }
+
+    fun todos(data: JSONObject?): List<Curso> = Cursos.BASE.map { aplicar(it, data) } + talleres(data)
+
+    /** Dias que se recorrio el inicio del curso respecto al 4 de enero + su dia original. */
+    private fun desp(c: Curso): Long {
+        val ini = c.ini ?: return 0L
+        return ChronoUnit.DAYS.between(INICIO.plusDays(c.d0.toLong()), ini)
+    }
 
     private fun fecha(s: String): LocalDate? =
         try {
@@ -78,7 +101,7 @@ object Calculos {
         val dia = hoy.dayOfWeek.value - 1
         val lista = todos(data)
         val conFecha = lista.filter { cubre(it, hoy) }
-        val regulares = lista.filter { it.f == null && it.d == dia }
+        val regulares = lista.filter { c -> c.f == null && c.d == dia && (c.ini == null || !hoy.isBefore(c.ini)) }
         return if (hoy.isBefore(INICIO) && conFecha.isNotEmpty()) conFecha else regulares + conFecha
     }
 
@@ -90,13 +113,22 @@ object Calculos {
         val p1 = listOf(LocalDate.of(2026, 12, 21), LocalDate.of(2026, 12, 22), LocalDate.of(2026, 12, 28))
         var n = 0
         for (c in todos(data)) {
-            if (c.f != null) continue // talleres con fecha: sin parches
-            p1.forEachIndexed { j, f ->
-                if (!data.optBoolean("${c.id}-$j", false) && vencido(f, ahora)) n++
-            }
-            val p2 = listOf(5, 6, 7).map { LocalDate.of(2027, 1, it + c.d) }
-            p2.forEachIndexed { j, f ->
-                if (!data.optBoolean("${c.id}v-$j", false) && vencido(f, ahora)) n++
+            val ft = c.f
+            if (ft != null) {
+                // Taller con fecha: una sola vuelta (flyer 10 dias antes, publicado 9, publicidad 7)
+                val pt = listOf(ft.minusDays(10), ft.minusDays(9), ft.minusDays(7))
+                pt.forEachIndexed { j, f ->
+                    if (!data.optBoolean("${c.id}-$j", false) && vencido(f, ahora)) n++
+                }
+            } else {
+                val s = desp(c)
+                p1.forEachIndexed { j, f ->
+                    if (!data.optBoolean("${c.id}-$j", false) && vencido(f.plusDays(s), ahora)) n++
+                }
+                val p2 = listOf(5, 6, 7).map { LocalDate.of(2027, 1, it + c.d0).plusDays(s) }
+                p2.forEachIndexed { j, f ->
+                    if (!data.optBoolean("${c.id}v-$j", false) && vencido(f, ahora)) n++
+                }
             }
         }
         return n

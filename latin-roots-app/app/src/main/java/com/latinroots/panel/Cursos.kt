@@ -10,7 +10,9 @@ data class Curso(
     val m: String,       // maestro
     val suc: String? = null,
     val f: LocalDate? = null, // fecha inicial (solo talleres con fecha)
-    val g: LocalDate? = null  // fecha final
+    val g: LocalDate? = null, // fecha final
+    val ini: LocalDate? = null, // fecha de inicio cambiada con el lápiz (solo cursos)
+    val d0: Int = d // día de la semana original (0 = lunes)
 )
 
 object Cursos {
