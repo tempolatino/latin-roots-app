@@ -10,6 +10,9 @@ import android.view.View
 import android.widget.RemoteViews
 
 object Pintor {
+    private val BRONCE = 0xFFB8935A.toInt()
+    private val GRIS = 0xFF8D877D.toInt()
+
     val COLORES = intArrayOf(
         0xFF00E5FF.toInt(), // cian
         0xFFFFD600.toInt(), // amarillo
@@ -65,20 +68,18 @@ object Pintor {
             val n = Calculos.atrasados(data)
             rv.setViewVisibility(R.id.badge, View.VISIBLE)
             if (n > 0) {
-                rv.setTextViewText(R.id.badge, if (n == 1) "⚠️ 1 atrasado" else "⚠️ $n atrasados")
-                rv.setInt(R.id.badge, "setBackgroundResource", R.drawable.badge_rojo)
-                rv.setTextColor(R.id.badge, 0xFFFFFFFF.toInt())
+                rv.setTextViewText(R.id.badge, if (n == 1) "1 atrasado" else "$n atrasados")
+                rv.setTextColor(R.id.badge, BRONCE)
             } else {
-                rv.setTextViewText(R.id.badge, "✓ Al día")
-                rv.setInt(R.id.badge, "setBackgroundResource", R.drawable.badge_verde)
-                rv.setTextColor(R.id.badge, 0xFF000000.toInt())
+                rv.setTextViewText(R.id.badge, "Al día")
+                rv.setTextColor(R.id.badge, GRIS)
             }
         }
 
         rv.setRemoteAdapter(R.id.flipper, adaptador(ctx, id, false))
         val abrir = abrirApp(ctx)
         rv.setPendingIntentTemplate(R.id.flipper, abrir)
-        rv.setOnClickPendingIntent(R.id.logo, abrir)
+        rv.setOnClickPendingIntent(R.id.marca, abrir)
         rv.setOnClickPendingIntent(R.id.titulo, abrir)
         rv.setOnClickPendingIntent(R.id.refrescar, botonRefrescar(ctx))
         return rv
@@ -92,28 +93,30 @@ object Pintor {
         val estado = Repo.prefs(ctx).getString("estado", "")
         if (estado == "pin" || estado == "sin_pin") {
             rv.setViewVisibility(R.id.badge, View.VISIBLE)
-            rv.setTextViewText(R.id.badge, "🔑 PIN")
-            rv.setInt(R.id.badge, "setBackgroundResource", R.drawable.badge_rojo)
-            rv.setTextColor(R.id.badge, 0xFFFFFFFF.toInt())
+            rv.setViewVisibility(R.id.badge2, View.VISIBLE)
+            rv.setTextViewText(R.id.badge, "PIN")
+            rv.setTextViewText(R.id.badge2, "falta")
         } else if (data == null) {
             rv.setViewVisibility(R.id.badge, View.GONE)
+            rv.setViewVisibility(R.id.badge2, View.GONE)
         } else {
             val n = Calculos.atrasados(data)
             rv.setViewVisibility(R.id.badge, View.VISIBLE)
+            rv.setViewVisibility(R.id.badge2, View.VISIBLE)
             if (n > 0) {
-                rv.setTextViewText(R.id.badge, "⚠️ $n")
-                rv.setInt(R.id.badge, "setBackgroundResource", R.drawable.badge_rojo)
-                rv.setTextColor(R.id.badge, 0xFFFFFFFF.toInt())
+                rv.setTextViewText(R.id.badge, "$n")
+                rv.setTextViewText(R.id.badge2, if (n == 1) "atrasado" else "atrasados")
+                rv.setTextColor(R.id.badge, BRONCE)
             } else {
                 rv.setTextViewText(R.id.badge, "✓")
-                rv.setInt(R.id.badge, "setBackgroundResource", R.drawable.badge_verde)
-                rv.setTextColor(R.id.badge, 0xFF000000.toInt())
+                rv.setTextViewText(R.id.badge2, "al día")
+                rv.setTextColor(R.id.badge, GRIS)
             }
         }
 
         rv.setRemoteAdapter(R.id.flipper, adaptador(ctx, id, true))
         rv.setPendingIntentTemplate(R.id.flipper, abrirApp(ctx))
-        rv.setOnClickPendingIntent(R.id.badge, abrirApp(ctx))
+        rv.setOnClickPendingIntent(R.id.fondo, abrirApp(ctx))
         rv.setOnClickPendingIntent(R.id.refrescar, botonRefrescar(ctx))
         return rv
     }
